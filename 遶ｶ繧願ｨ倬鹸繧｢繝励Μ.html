@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+  <meta name="theme-color" content="#111827" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="競り記録" />
+  <style>
+:root {
+  --bg: #f3f4f6;
+  --surface: #ffffff;
+  --surface-2: #eef0f3;
+  --ink: #111827;
+  --muted: #6b7280;
+  --accent: #d97706;
+  --accent-dark: #92400e;
+  --danger: #b91c1c;
+  --border: #d1d5db;
+  --shadow: 0 16px 36px rgba(17,24,39,.12);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+body { overscroll-behavior: none; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+.app-shell { min-height: 100dvh; padding-bottom: calc(78px + var(--safe-bottom)); }
+.topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; padding: calc(14px + env(safe-area-inset-top, 0px)) 18px 14px; background: rgba(243,244,246,.92); backdrop-filter: blur(14px); border-bottom: 1px solid rgba(209,213,219,.8); }
+h1, h2, p { margin: 0; }
+h1 { font-size: 24px; letter-spacing: .03em; }
+h2 { font-size: 20px; }
+.eyebrow { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .14em; }
+.icon-btn { width: 44px; height: 44px; border: 0; border-radius: 14px; background: var(--surface); box-shadow: 0 6px 20px rgba(17,24,39,.08); font-size: 24px; }
+main { width: min(720px, 100%); margin: 0 auto; }
+.view { display: none; padding: 16px; }
+.view.active { display: block; }
+.market-row { display: grid; gap: 7px; margin-bottom: 16px; }
+.market-row label { font-size: 13px; color: var(--muted); font-weight: 700; }
+.market-row input, .add-category-row input { width: 100%; border: 1px solid var(--border); border-radius: 14px; padding: 14px; background: var(--surface); color: var(--ink); outline: none; }
+.market-row input:focus, .add-category-row input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(217,119,6,.15); }
+.section-head { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.section-head > span { font-size: 13px; font-weight: 800; color: var(--accent-dark); background: #fef3c7; padding: 6px 10px; border-radius: 999px; }
+.category-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.category-btn { min-height: 64px; border: 2px solid transparent; border-radius: 16px; padding: 10px 6px; background: var(--surface); color: var(--ink); font-weight: 800; font-size: 16px; box-shadow: 0 5px 14px rgba(17,24,39,.06); }
+.category-btn.selected { border-color: var(--accent); background: #fff7ed; color: var(--accent-dark); transform: translateY(-1px); }
+.amount-panel { margin: 18px 0 10px; padding: 16px; text-align: center; border-radius: 20px; background: #111827; color: white; box-shadow: var(--shadow); }
+.amount-panel p { font-size: 13px; opacity: .7; }
+.amount-panel strong { display: block; margin: 2px 0; font-size: clamp(38px, 12vw, 58px); font-variant-numeric: tabular-nums; }
+.amount-panel small { opacity: .7; }
+.dial-zone { display: grid; place-items: end; padding-top: 4px; }
+.dial-help { width: min(360px, 100%); display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; margin-bottom: 7px; }
+.dial { position: relative; width: min(74vw, 340px); aspect-ratio: 1; border-radius: 50%; touch-action: none; user-select: none; background: radial-gradient(circle at 45% 35%, #f9fafb 0 28%, #d1d5db 29% 47%, #9ca3af 48% 52%, #e5e7eb 53% 100%); box-shadow: inset 0 0 0 10px rgba(255,255,255,.65), inset 0 -18px 30px rgba(17,24,39,.12), 0 18px 32px rgba(17,24,39,.18); }
+.dial-marks { position: absolute; inset: 12px; border-radius: 50%; background: repeating-conic-gradient(from -2deg, rgba(17,24,39,.62) 0deg 1.2deg, transparent 1.2deg 12deg); mask: radial-gradient(circle, transparent 0 74%, #000 75% 100%); -webkit-mask: radial-gradient(circle, transparent 0 74%, #000 75% 100%); opacity: .55; }
+.dial-knob { position: absolute; left: 50%; top: 8%; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: var(--accent); box-shadow: 0 2px 6px rgba(0,0,0,.35); transform-origin: 9px calc(50% + min(29vw, 115px)); }
+.register-btn { position: absolute; inset: 28%; border: 0; border-radius: 50%; background: var(--accent); color: white; box-shadow: inset 0 -10px 22px rgba(146,64,14,.35), 0 10px 20px rgba(146,64,14,.28); display: grid; place-content: center; text-align: center; }
+.register-btn:active { transform: scale(.97); }
+.register-btn span { font-size: 30px; font-weight: 900; letter-spacing: .08em; }
+.register-btn small { font-size: 11px; opacity: .82; margin-top: 2px; }
+.quick-amounts { width: min(360px, 100%); display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
+.quick-amounts button { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); padding: 11px 4px; font-weight: 800; }
+.toast { position: fixed; left: 50%; bottom: calc(92px + var(--safe-bottom)); z-index: 50; transform: translate(-50%, 18px); background: rgba(17,24,39,.94); color: white; padding: 12px 18px; border-radius: 999px; opacity: 0; pointer-events: none; transition: .2s ease; white-space: nowrap; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(3, 1fr); height: calc(70px + var(--safe-bottom)); padding: 5px 10px var(--safe-bottom); background: rgba(255,255,255,.96); backdrop-filter: blur(14px); border-top: 1px solid var(--border); }
+.nav-btn { border: 0; background: transparent; color: var(--muted); display: grid; place-items: center; align-content: center; gap: 1px; font-size: 22px; font-weight: 900; }
+.nav-btn span { font-size: 11px; }
+.nav-btn.active { color: var(--accent-dark); }
+.sticky-head { position: sticky; top: 79px; z-index: 10; padding: 8px 0 12px; background: var(--bg); }
+.text-btn { border: 0; border-radius: 10px; padding: 9px 12px; background: var(--surface); color: var(--accent-dark); font-weight: 800; }
+.danger { color: var(--danger) !important; }
+.history-list { display: grid; gap: 10px; }
+.history-item { background: var(--surface); border-radius: 16px; padding: 14px; box-shadow: 0 6px 18px rgba(17,24,39,.06); }
+.history-main { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+.history-category { display: block; font-weight: 900; font-size: 17px; }
+.history-meta { color: var(--muted); }
+.history-amount { font-size: 21px; font-variant-numeric: tabular-nums; }
+.history-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--surface-2); }
+.history-actions button { border: 0; background: transparent; padding: 6px 10px; font-weight: 800; }
+.empty-state { text-align: center; color: var(--muted); padding: 50px 16px; }
+.summary-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+.summary-cards article { background: var(--surface); border-radius: 16px; padding: 16px; box-shadow: 0 6px 18px rgba(17,24,39,.06); }
+.summary-cards span { color: var(--muted); font-size: 12px; }
+.summary-cards strong { display: block; margin-top: 5px; font-size: 22px; }
+.category-summary { display: grid; gap: 10px; }
+.summary-row { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 12px; padding: 13px 14px; background: var(--surface); border-radius: 14px; }
+.summary-row span:first-child { font-weight: 800; }
+.summary-row span:nth-child(2) { color: var(--muted); font-size: 13px; }
+.summary-row strong { font-variant-numeric: tabular-nums; }
+.settings-dialog { width: min(94vw, 520px); border: 0; border-radius: 22px; padding: 0; color: var(--ink); box-shadow: 0 30px 80px rgba(17,24,39,.35); }
+.settings-dialog::backdrop { background: rgba(17,24,39,.5); backdrop-filter: blur(4px); }
+.settings-dialog form { padding: 18px; }
+.dialog-head { display: flex; justify-content: space-between; align-items: start; margin-bottom: 14px; }
+.settings-category-list { display: grid; gap: 8px; max-height: 46vh; overflow: auto; }
+.settings-category-item { display: flex; gap: 8px; align-items: center; }
+.settings-category-item input { flex: 1; border: 1px solid var(--border); border-radius: 10px; padding: 11px; }
+.settings-category-item button { border: 0; background: #fee2e2; color: var(--danger); border-radius: 10px; padding: 10px 12px; font-weight: 800; }
+.add-category-row { display: flex; gap: 8px; margin-top: 14px; }
+.add-category-row button { border: 0; border-radius: 12px; padding: 0 16px; background: var(--accent); color: white; font-weight: 900; }
+.toggle-row { display: flex; gap: 10px; align-items: center; padding: 16px 2px 4px; font-size: 14px; }
+.settings-dialog menu { display: flex; justify-content: flex-end; padding: 8px 0 0; margin: 8px 0 0; }
+.settings-dialog menu button { border: 0; border-radius: 12px; padding: 11px 18px; background: var(--ink); color: white; font-weight: 800; }
+@media (min-width: 700px) {
+  .view { padding: 22px; }
+  .category-grid { grid-template-columns: repeat(4, 1fr); }
+}
+
+  </style>
+  <title>古物市場 競り記録（ダブルクリック起動版）</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">古物市場</p>
+        <h1>競り記録</h1>
+      </div>
+      <button id="settingsBtn" class="icon-btn" aria-label="設定">⚙︎</button>
+    </header>
+
+    <main>
+      <section id="entryView" class="view active" aria-label="登録">
+        <div class="market-row">
+          <label for="marketName">市場名</label>
+          <input id="marketName" type="text" placeholder="例：○○古物市場" autocomplete="off" />
+        </div>
+
+        <section class="category-section">
+          <div class="section-head">
+            <h2>商品分類</h2>
+            <span id="selectedCategoryLabel">未選択</span>
+          </div>
+          <div id="categoryGrid" class="category-grid"></div>
+        </section>
+
+        <section class="amount-panel" aria-live="polite">
+          <p>落札金額</p>
+          <strong id="amountDisplay">¥0</strong>
+          <small>500円刻み</small>
+        </section>
+
+        <section class="dial-zone">
+          <div class="dial-help">
+            <span>反時計回り −500円</span>
+            <span>時計回り ＋500円</span>
+          </div>
+          <div id="dial" class="dial" role="slider" aria-valuemin="0" aria-valuemax="10000000" aria-valuenow="0" tabindex="0">
+            <div class="dial-marks"></div>
+            <div id="dialKnob" class="dial-knob"></div>
+            <button id="registerBtn" class="register-btn" type="button">
+              <span>登録</span>
+              <small>中央をタップ</small>
+            </button>
+          </div>
+          <div class="quick-amounts" aria-label="金額ショートカット">
+            <button data-add="-5000">−5,000</button>
+            <button data-add="-500">−500</button>
+            <button data-add="500">＋500</button>
+            <button data-add="5000">＋5,000</button>
+          </div>
+        </section>
+
+        <div id="toast" class="toast" role="status"></div>
+      </section>
+
+      <section id="historyView" class="view" aria-label="履歴">
+        <div class="section-head sticky-head">
+          <div>
+            <p class="eyebrow">本日の記録</p>
+            <h2>履歴</h2>
+          </div>
+          <button id="clearTodayBtn" class="text-btn danger">本日分を削除</button>
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </section>
+
+      <section id="summaryView" class="view" aria-label="集計">
+        <div class="section-head sticky-head">
+          <div>
+            <p class="eyebrow">日別・分類別</p>
+            <h2>集計</h2>
+          </div>
+          <button id="exportBtn" class="text-btn">CSV出力</button>
+        </div>
+        <div class="summary-cards">
+          <article><span>本日の件数</span><strong id="todayCount">0件</strong></article>
+          <article><span>本日の合計</span><strong id="todayTotal">¥0</strong></article>
+          <article><span>全件数</span><strong id="allCount">0件</strong></article>
+          <article><span>全期間合計</span><strong id="allTotal">¥0</strong></article>
+        </div>
+        <div id="categorySummary" class="category-summary"></div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="メインメニュー">
+      <button class="nav-btn active" data-view="entryView">＋<span>登録</span></button>
+      <button class="nav-btn" data-view="historyView">≡<span>履歴</span></button>
+      <button class="nav-btn" data-view="summaryView">Σ<span>集計</span></button>
+    </nav>
+  </div>
+
+  <dialog id="settingsDialog" class="settings-dialog">
+    <form method="dialog">
+      <div class="dialog-head">
+        <div>
+          <p class="eyebrow">ボタンの追加・変更</p>
+          <h2>商品分類の設定</h2>
+        </div>
+        <button class="icon-btn" value="cancel" aria-label="閉じる">×</button>
+      </div>
+      <div id="settingsCategoryList" class="settings-category-list"></div>
+      <div class="add-category-row">
+        <input id="newCategoryInput" type="text" maxlength="12" placeholder="新しい分類名" />
+        <button id="addCategoryBtn" type="button">追加</button>
+      </div>
+      <label class="toggle-row">
+        <input id="keepCategoryToggle" type="checkbox" checked />
+        <span>登録後も選択した分類を保持</span>
+      </label>
+      <menu>
+        <button value="cancel">閉じる</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <template id="historyItemTemplate">
+    <article class="history-item">
+      <div class="history-main">
+        <div>
+          <span class="history-category"></span>
+          <small class="history-meta"></small>
+        </div>
+        <strong class="history-amount"></strong>
+      </div>
+      <div class="history-actions">
+        <button class="edit-btn">修正</button>
+        <button class="delete-btn danger">削除</button>
+      </div>
+    </article>
+  </template>
+
+  <script>
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'kobutsuAuctionRecordsV1';
+  const SETTINGS_KEY = 'kobutsuAuctionSettingsV1';
+  const DEFAULT_CATEGORIES = ['レコード', '玩具', '食器', '文具', '家具', '雑貨', '古着', 'その他'];
+
+  const state = {
+    amount: 0,
+    selectedCategory: '',
+    categories: [...DEFAULT_CATEGORIES],
+    records: [],
+    keepCategory: true,
+    lastAngle: null,
+    accumulatedAngle: 0,
+  };
+
+  const el = {
+    categoryGrid: document.getElementById('categoryGrid'),
+    selectedCategoryLabel: document.getElementById('selectedCategoryLabel'),
+    amountDisplay: document.getElementById('amountDisplay'),
+    dial: document.getElementById('dial'),
+    dialKnob: document.getElementById('dialKnob'),
+    registerBtn: document.getElementById('registerBtn'),
+    marketName: document.getElementById('marketName'),
+    toast: document.getElementById('toast'),
+    historyList: document.getElementById('historyList'),
+    historyItemTemplate: document.getElementById('historyItemTemplate'),
+    todayCount: document.getElementById('todayCount'),
+    todayTotal: document.getElementById('todayTotal'),
+    allCount: document.getElementById('allCount'),
+    allTotal: document.getElementById('allTotal'),
+    categorySummary: document.getElementById('categorySummary'),
+    settingsBtn: document.getElementById('settingsBtn'),
+    settingsDialog: document.getElementById('settingsDialog'),
+    settingsCategoryList: document.getElementById('settingsCategoryList'),
+    newCategoryInput: document.getElementById('newCategoryInput'),
+    addCategoryBtn: document.getElementById('addCategoryBtn'),
+    keepCategoryToggle: document.getElementById('keepCategoryToggle'),
+    clearTodayBtn: document.getElementById('clearTodayBtn'),
+    exportBtn: document.getElementById('exportBtn'),
+  };
+
+  const yen = value => new Intl.NumberFormat('ja-JP', { style: 'currency', currency: 'JPY', maximumFractionDigits: 0 }).format(value);
+  const localDateKey = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const todayKey = () => localDateKey(new Date());
+
+  function load() {
+    try {
+      state.records = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      const settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+      state.categories = Array.isArray(settings.categories) && settings.categories.length ? settings.categories : [...DEFAULT_CATEGORIES];
+      state.keepCategory = settings.keepCategory !== false;
+      el.marketName.value = settings.marketName || '';
+      el.keepCategoryToggle.checked = state.keepCategory;
+    } catch {
+      state.records = [];
+    }
+  }
+
+  function saveRecords() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.records)); }
+  function saveSettings() {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+      categories: state.categories,
+      keepCategory: state.keepCategory,
+      marketName: el.marketName.value.trim(),
+    }));
+  }
+
+  function renderCategories() {
+    el.categoryGrid.innerHTML = '';
+    state.categories.forEach(category => {
+      const button = document.createElement('button');
+      button.className = 'category-btn' + (state.selectedCategory === category ? ' selected' : '');
+      button.textContent = category;
+      button.type = 'button';
+      button.addEventListener('click', () => {
+        state.selectedCategory = category;
+        el.selectedCategoryLabel.textContent = category;
+        renderCategories();
+        haptic(12);
+      });
+      el.categoryGrid.appendChild(button);
+    });
+    if (state.selectedCategory && !state.categories.includes(state.selectedCategory)) {
+      state.selectedCategory = '';
+      el.selectedCategoryLabel.textContent = '未選択';
+    }
+  }
+
+  function setAmount(next, vibrate = false) {
+    const rounded = Math.round(Math.max(0, next) / 500) * 500;
+    if (rounded !== state.amount) {
+      state.amount = rounded;
+      el.amountDisplay.textContent = yen(state.amount);
+      el.dial.setAttribute('aria-valuenow', String(state.amount));
+      if (vibrate) haptic(8);
+    }
+  }
+
+  function haptic(ms = 10) {
+    if ('vibrate' in navigator) navigator.vibrate(ms);
+  }
+
+  function showToast(message) {
+    el.toast.textContent = message;
+    el.toast.classList.add('show');
+    clearTimeout(showToast.timer);
+    showToast.timer = setTimeout(() => el.toast.classList.remove('show'), 1500);
+  }
+
+  function pointerAngle(event) {
+    const rect = el.dial.getBoundingClientRect();
+    const x = event.clientX - (rect.left + rect.width / 2);
+    const y = event.clientY - (rect.top + rect.height / 2);
+    return Math.atan2(y, x) * 180 / Math.PI;
+  }
+
+  function startDial(event) {
+    if (event.target.closest('.register-btn')) return;
+    el.dial.setPointerCapture?.(event.pointerId);
+    state.lastAngle = pointerAngle(event);
+    state.accumulatedAngle = 0;
+  }
+
+  function moveDial(event) {
+    if (state.lastAngle === null) return;
+    const angle = pointerAngle(event);
+    let delta = angle - state.lastAngle;
+    if (delta > 180) delta -= 360;
+    if (delta < -180) delta += 360;
+    state.accumulatedAngle += delta;
+    state.lastAngle = angle;
+
+    const STEP_ANGLE = 12;
+    while (Math.abs(state.accumulatedAngle) >= STEP_ANGLE) {
+      const direction = Math.sign(state.accumulatedAngle);
+      setAmount(state.amount + direction * 500, true);
+      state.accumulatedAngle -= direction * STEP_ANGLE;
+      const visualRotation = (state.amount / 500 * STEP_ANGLE) % 360;
+      el.dialKnob.style.transform = `rotate(${visualRotation}deg)`;
+    }
+  }
+
+  function endDial() {
+    state.lastAngle = null;
+    state.accumulatedAngle = 0;
+  }
+
+  function registerRecord() {
+    if (!state.selectedCategory) {
+      showToast('商品分類を選択してください');
+      haptic([60,40,60]);
+      return;
+    }
+    if (state.amount <= 0) {
+      showToast('金額を指定してください');
+      haptic([60,40,60]);
+      return;
+    }
+    const now = new Date();
+    state.records.unshift({
+      id: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`,
+      category: state.selectedCategory,
+      amount: state.amount,
+      market: el.marketName.value.trim(),
+      createdAt: now.toISOString(),
+      dateKey: localDateKey(now),
+    });
+    saveRecords();
+    saveSettings();
+    showToast(`${state.selectedCategory} ${yen(state.amount)} を登録`);
+    haptic([20, 30, 45]);
+    setAmount(0);
+    el.dialKnob.style.transform = 'rotate(0deg)';
+    if (!state.keepCategory) {
+      state.selectedCategory = '';
+      el.selectedCategoryLabel.textContent = '未選択';
+      renderCategories();
+    }
+    renderAll();
+  }
+
+  function renderHistory() {
+    const today = todayKey();
+    const records = state.records.filter(r => r.dateKey === today);
+    el.historyList.innerHTML = '';
+    if (!records.length) {
+      el.historyList.innerHTML = '<div class="empty-state">本日の登録はまだありません</div>';
+      return;
+    }
+    records.forEach(record => {
+      const node = el.historyItemTemplate.content.cloneNode(true);
+      node.querySelector('.history-category').textContent = record.category;
+      const time = new Date(record.createdAt).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+      node.querySelector('.history-meta').textContent = `${time}${record.market ? ` ・ ${record.market}` : ''}`;
+      node.querySelector('.history-amount').textContent = yen(record.amount);
+      node.querySelector('.edit-btn').addEventListener('click', () => editRecord(record.id));
+      node.querySelector('.delete-btn').addEventListener('click', () => deleteRecord(record.id));
+      el.historyList.appendChild(node);
+    });
+  }
+
+  function editRecord(id) {
+    const record = state.records.find(r => r.id === id);
+    if (!record) return;
+    const input = prompt('金額を500円単位で入力してください', String(record.amount));
+    if (input === null) return;
+    const amount = Math.round(Number(input.replace(/,/g, '')) / 500) * 500;
+    if (!Number.isFinite(amount) || amount < 0) {
+      showToast('正しい金額を入力してください');
+      return;
+    }
+    record.amount = amount;
+    saveRecords();
+    renderAll();
+    showToast('金額を修正しました');
+  }
+
+  function deleteRecord(id) {
+    if (!confirm('この記録を削除しますか？')) return;
+    state.records = state.records.filter(r => r.id !== id);
+    saveRecords();
+    renderAll();
+    showToast('削除しました');
+  }
+
+  function renderSummary() {
+    const today = todayKey();
+    const todayRecords = state.records.filter(r => r.dateKey === today);
+    const sum = rows => rows.reduce((acc, row) => acc + Number(row.amount || 0), 0);
+    el.todayCount.textContent = `${todayRecords.length}件`;
+    el.todayTotal.textContent = yen(sum(todayRecords));
+    el.allCount.textContent = `${state.records.length}件`;
+    el.allTotal.textContent = yen(sum(state.records));
+
+    const groups = new Map();
+    todayRecords.forEach(r => {
+      const g = groups.get(r.category) || { count: 0, total: 0 };
+      g.count += 1;
+      g.total += r.amount;
+      groups.set(r.category, g);
+    });
+    el.categorySummary.innerHTML = '';
+    if (!groups.size) {
+      el.categorySummary.innerHTML = '<div class="empty-state">本日の集計はまだありません</div>';
+      return;
+    }
+    [...groups.entries()].sort((a,b) => b[1].total - a[1].total).forEach(([category, data]) => {
+      const row = document.createElement('div');
+      row.className = 'summary-row';
+      row.innerHTML = `<span>${escapeHtml(category)}</span><span>${data.count}件</span><strong>${yen(data.total)}</strong>`;
+      el.categorySummary.appendChild(row);
+    });
+  }
+
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  function renderSettings() {
+    el.settingsCategoryList.innerHTML = '';
+    state.categories.forEach((category, index) => {
+      const row = document.createElement('div');
+      row.className = 'settings-category-item';
+      const input = document.createElement('input');
+      input.value = category;
+      input.maxLength = 12;
+      input.addEventListener('change', () => {
+        const next = input.value.trim();
+        if (!next) return;
+        if (state.selectedCategory === category) state.selectedCategory = next;
+        state.categories[index] = next;
+        saveSettings();
+        renderCategories();
+      });
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.textContent = '削除';
+      del.addEventListener('click', () => {
+        if (state.categories.length <= 1) return showToast('分類は1つ以上必要です');
+        state.categories.splice(index, 1);
+        saveSettings();
+        renderSettings();
+        renderCategories();
+      });
+      row.append(input, del);
+      el.settingsCategoryList.appendChild(row);
+    });
+  }
+
+  function exportCsv() {
+    if (!state.records.length) return showToast('出力する記録がありません');
+    const header = ['登録日時','日付','市場名','商品分類','落札金額'];
+    const rows = state.records.map(r => [
+      new Date(r.createdAt).toLocaleString('ja-JP'), r.dateKey, r.market || '', r.category, r.amount
+    ]);
+    const csv = '\uFEFF' + [header, ...rows].map(row => row.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `競り記録_${todayKey()}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function renderAll() {
+    renderHistory();
+    renderSummary();
+  }
+
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === btn.dataset.view));
+      renderAll();
+    });
+  });
+
+  document.querySelectorAll('.quick-amounts button').forEach(btn => {
+    btn.addEventListener('click', () => setAmount(state.amount + Number(btn.dataset.add), true));
+  });
+
+  el.dial.addEventListener('pointerdown', startDial);
+  el.dial.addEventListener('pointermove', moveDial);
+  el.dial.addEventListener('pointerup', endDial);
+  el.dial.addEventListener('pointercancel', endDial);
+  el.dial.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') setAmount(state.amount + 500, true);
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') setAmount(state.amount - 500, true);
+    if (e.key === 'Enter' || e.key === ' ') registerRecord();
+  });
+  el.registerBtn.addEventListener('click', registerRecord);
+  el.marketName.addEventListener('change', saveSettings);
+
+  el.settingsBtn.addEventListener('click', () => {
+    renderSettings();
+    el.settingsDialog.showModal();
+  });
+  el.addCategoryBtn.addEventListener('click', () => {
+    const next = el.newCategoryInput.value.trim();
+    if (!next) return;
+    if (state.categories.includes(next)) return showToast('同じ分類がすでにあります');
+    state.categories.push(next);
+    el.newCategoryInput.value = '';
+    saveSettings();
+    renderSettings();
+    renderCategories();
+  });
+  el.keepCategoryToggle.addEventListener('change', () => {
+    state.keepCategory = el.keepCategoryToggle.checked;
+    saveSettings();
+  });
+  el.clearTodayBtn.addEventListener('click', () => {
+    if (!state.records.some(r => r.dateKey === todayKey())) return;
+    if (!confirm('本日分の記録をすべて削除しますか？')) return;
+    state.records = state.records.filter(r => r.dateKey !== todayKey());
+    saveRecords();
+    renderAll();
+  });
+  el.exportBtn.addEventListener('click', exportCsv);
+
+  load();
+  renderCategories();
+  renderAll();
+  setAmount(0);
+
+})();
+
+  </script>
+</body>
+</html>
